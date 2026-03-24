@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text to Speech</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    textarea { resize: none; }
+
+    select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px;
+      padding-right: 40px;
+    }
+
+    /* Playback waveform */
+    @keyframes soundwave {
+      0%, 100% { transform: scaleY(0.4); opacity: 0.6; }
+      50%       { transform: scaleY(1);   opacity: 1;   }
+    }
+    .wave-bar {
+      display: inline-block;
+      width: 3px;
+      border-radius: 2px;
+      background: currentColor;
+      animation: soundwave 1s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(1) { height: 10px; animation-delay: 0.00s; }
+    .wave-bar:nth-child(2) { height: 16px; animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { height: 12px; animation-delay: 0.30s; }
+    .wave-bar:nth-child(4) { height: 16px; animation-delay: 0.15s; }
+    .wave-bar:nth-child(5) { height: 10px; animation-delay: 0.00s; }
+
+    /* Download spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin-icon { animation: spin 0.75s linear infinite; }
+
+    button, select, textarea { transition: all 0.18s ease; }
+    textarea:focus, select:focus { outline: none; }
+
+    .seg-active   { background: #fff; color: #111827; box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08); }
+    .seg-inactive { color: #6b7280; }
+  </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6"
+      style="background: linear-gradient(135deg, #f0f4ff 0%, #e8edf5 50%, #f4f0ff 100%);">
+
+  <div class="w-full max-w-md">
+
+    <!-- Card -->
+    <div class="bg-white rounded-[28px] overflow-hidden"
+         style="box-shadow: 0 24px 64px rgba(0,0,0,0.10), 0 4px 16px rgba(0,0,0,0.06);">
+
+      <!-- Header -->
+      <div class="px-7 pt-7 pb-5 border-b border-gray-100">
+        <!-- Segmented language control -->
+        <div class="flex bg-gray-100 rounded-xl p-1 gap-1 mb-6">
+          <button id="lang-en" class="seg-active flex-1 py-2 px-2 rounded-lg text-sm font-medium" onclick="setLang('en')">English</button>
+          <button id="lang-ru" class="seg-inactive flex-1 py-2 px-2 rounded-lg text-sm font-medium" onclick="setLang('ru')">Русский</button>
+          <button id="lang-kk" class="seg-inactive flex-1 py-2 px-2 rounded-lg text-sm font-medium" onclick="setLang('kk')">Қазақша</button>
+        </div>
+        <!-- Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-[14px] flex items-center justify-center flex-shrink-0"
+               style="background: linear-gradient(145deg, #3b82f6, #2563eb); box-shadow: 0 4px 12px rgba(59,130,246,0.35);">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" class="w-5 h-5">
+              <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM18.584 5.106a.75.75 0 011.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 11-1.06-1.06 8.25 8.25 0 000-11.668.75.75 0 010-1.06z"/>
+              <path d="M15.932 7.757a.75.75 0 011.061 0 6 6 0 010 8.486.75.75 0 01-1.06-1.061 4.5 4.5 0 000-6.364.75.75 0 010-1.061z"/>
+            </svg>
+          </div>
+          <h1 id="title" class="text-xl font-semibold text-gray-900 tracking-tight"></h1>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="px-7 py-5 space-y-4">
+
+        <!-- Textarea -->
+        <div>
+          <textarea
+            id="text-input"
+            class="w-full h-40 sm:h-48 px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-gray-800 text-sm leading-relaxed placeholder-gray-400 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+            oninput="handleInput()"
+            spellcheck="true"
+          ></textarea>
+          <div class="flex items-center justify-between mt-2 px-1 min-h-[18px]">
+            <span id="warning" class="text-xs font-medium text-red-500 invisible"></span>
+            <span id="char-counter" class="text-xs font-medium text-gray-400 tabular-nums ml-auto">0 / 500</span>
+          </div>
+        </div>
+
+        <!-- Voice selector -->
+        <div>
+          <label id="voice-label" class="block text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5"></label>
+          <select
+            id="voice-select"
+            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-gray-700 text-sm focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 cursor-pointer"
+          >
+            <option>—</option>
+          </select>
+          <p id="fallback-note" class="text-[11px] text-amber-500 mt-1.5 hidden px-1"></p>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="px-7 pb-7 space-y-3">
+
+        <!-- Status banner -->
+        <div id="banner" class="hidden rounded-2xl px-4 py-3 text-xs font-medium leading-relaxed"></div>
+
+        <!-- Playback row -->
+        <div class="flex gap-3">
+          <!-- Play -->
+          <button
+            id="play-btn"
+            onclick="handlePlay()"
+            class="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-105 active:scale-95"
+            style="background: linear-gradient(145deg, #3b82f6, #2563eb); box-shadow: 0 4px 14px rgba(59,130,246,0.40);"
+          >
+            <span id="play-icon" style="display:inline-flex;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+                <path d="M8 5.14v14l11-7-11-7z"/>
+              </svg>
+            </span>
+            <span id="wave-icon" class="items-end gap-0.5" style="display:none;">
+              <span class="wave-bar"></span><span class="wave-bar"></span>
+              <span class="wave-bar"></span><span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+            </span>
+            <span id="play-text"></span>
+          </button>
+
+          <!-- Stop -->
+          <button
+            id="stop-btn"
+            onclick="handleStop()"
+            disabled
+            class="flex items-center justify-center gap-2 px-5 py-3.5 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 rounded-2xl text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+              <path fill-rule="evenodd" d="M4.5 7.5a3 3 0 013-3h9a3 3 0 013 3v9a3 3 0 01-3 3h-9a3 3 0 01-3-3v-9z" clip-rule="evenodd"/>
+            </svg>
+            <span id="stop-text"></span>
+          </button>
+        </div>
+
+        <!-- Download as MP3 -->
+        <button
+          id="dl-btn"
+          onclick="handleDownload()"
+          class="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-semibold border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 active:scale-95 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <!-- Download arrow (default) -->
+          <span id="dl-icon" style="display:inline-flex;">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+              <path fill-rule="evenodd" d="M12 2.25a.75.75 0 01.75.75v11.69l3.22-3.22a.75.75 0 111.06 1.06l-4.5 4.5a.75.75 0 01-1.06 0l-4.5-4.5a.75.75 0 111.06-1.06l3.22 3.22V3a.75.75 0 01.75-.75zm-9 13.5a.75.75 0 01.75.75v2.25a1.5 1.5 0 001.5 1.5h13.5a1.5 1.5 0 001.5-1.5V16.5a.75.75 0 011.5 0v2.25a3 3 0 01-3 3H5.25a3 3 0 01-3-3V16.5a.75.75 0 01.75-.75z" clip-rule="evenodd"/>
+            </svg>
+          </span>
+          <!-- Spinner (while fetching) -->
+          <span id="dl-spinner" style="display:none;">
+            <svg class="spin-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" width="16" height="16">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity="0.25"/>
+              <path fill="currentColor" opacity="0.75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+          </span>
+          <span id="dl-text"></span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- No Web Speech API -->
+    <div id="no-support" class="hidden mt-4 px-5 py-4 bg-red-50 border border-red-100 rounded-2xl text-sm text-red-600 text-center">
+      ⚠ Your browser does not support the Web Speech API. Please try Chrome or Edge.
+    </div>
+
+  </div>
+
+  <script>
+  // ─────────────────────────────────────────
+  // Translations
+  // ─────────────────────────────────────────
+  const i18n = {
+    en: {
+      title:          'Text to Speech',
+      placeholder:    'Type or paste your text here…',
+      voiceLabel:     'Voice',
+      play:           'Play',
+      stop:           'Stop',
+      warning:        'Too much! Please remove extra characters.',
+      fallbackNote:   'No voices for this language — showing all available voices.',
+      loading:        'Loading voices…',
+      dlBtn:          'Save as MP3',
+      dlGenerating:   'Generating MP3…',
+      dlServerDown:   'Python server is not running. Start app.py first.',
+      dlError:        'Something went wrong. Please try again.',
+    },
+    ru: {
+      title:          'Текст в речь',
+      placeholder:    'Введите или вставьте текст здесь…',
+      voiceLabel:     'Голос',
+      play:           'Воспроизвести',
+      stop:           'Стоп',
+      warning:        'Слишком много! Удалите лишние символы.',
+      fallbackNote:   'Нет голосов для этого языка — показаны все доступные.',
+      loading:        'Загрузка голосов…',
+      dlBtn:          'Сохранить как MP3',
+      dlGenerating:   'Генерация MP3…',
+      dlServerDown:   'Python-сервер не запущен. Сначала запустите app.py.',
+      dlError:        'Что-то пошло не так. Попробуйте ещё раз.',
+    },
+    kk: {
+      title:          'Мәтіннен дыбысқа',
+      placeholder:    'Мәтінді осында жазыңыз немесе қойыңыз…',
+      voiceLabel:     'Дауыс',
+      play:           'Ойнату',
+      stop:           'Тоқтату',
+      warning:        'Тым көп! Артық таңбаларды жойыңыз.',
+      fallbackNote:   'Бұл тілде дауыс жоқ — барлық дауыстар көрсетілді.',
+      loading:        'Дауыстар жүктелуде…',
+      dlBtn:          'MP3 сақтау',
+      dlGenerating:   'MP3 жасалуда…',
+      dlServerDown:   'Python сервері іске қосылмаған. Алдымен app.py іске қосыңыз.',
+      dlError:        'Қате орын алды. Қайталап көріңіз.',
+    },
+  };
+
+  const localePrefixes = { en: 'en', ru: 'ru', kk: 'kk' };
+  const defaultLangTag  = { en: 'en-US', ru: 'ru-RU', kk: 'kk-KZ' };
+  const API_URL         = 'http://localhost:5000/api/tts';
+
+  // ─────────────────────────────────────────
+  // State
+  // ─────────────────────────────────────────
+  let currentLang  = 'en';
+  let allVoices    = [];
+  let voiceMap     = {};
+  let isPlaying    = false;
+  let isDownloading = false;
+
+  // ─────────────────────────────────────────
+  // Voice loading
+  // ─────────────────────────────────────────
+  function loadVoices() {
+    const v = window.speechSynthesis.getVoices();
+    if (v.length === 0) return;
+    allVoices = v;
+    populateVoiceSelect();
+  }
+
+  if (window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+  } else {
+    document.getElementById('no-support').classList.remove('hidden');
+    document.getElementById('play-btn').disabled = true;
+  }
+
+  function populateVoiceSelect() {
+    const select       = document.getElementById('voice-select');
+    const noteEl       = document.getElementById('fallback-note');
+    const prefix       = localePrefixes[currentLang];
+    const filtered     = allVoices.filter(v => v.lang.toLowerCase().startsWith(prefix));
+    const isFallback   = filtered.length === 0;
+    const voicesToShow = isFallback ? allVoices : filtered;
+
+    voiceMap = {};
+    select.innerHTML = '';
+
+    if (voicesToShow.length === 0) {
+      const opt = document.createElement('option');
+      opt.textContent = i18n[currentLang].loading;
+      select.appendChild(opt);
+      noteEl.classList.add('hidden');
+      return;
+    }
+
+    voicesToShow.forEach((voice, idx) => {
+      const key = `v${idx}`;
+      voiceMap[key] = voice;
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = `${voice.name}  (${voice.lang})`;
+      select.appendChild(opt);
+    });
+
+    noteEl.textContent = i18n[currentLang].fallbackNote;
+    isFallback ? noteEl.classList.remove('hidden') : noteEl.classList.add('hidden');
+  }
+
+  // ─────────────────────────────────────────
+  // Language switching
+  // ─────────────────────────────────────────
+  function setLang(lang) {
+    currentLang = lang;
+    const t = i18n[lang];
+
+    ['en', 'ru', 'kk'].forEach(l => {
+      document.getElementById(`lang-${l}`).className =
+        `${l === lang ? 'seg-active' : 'seg-inactive'} flex-1 py-2 px-2 rounded-lg text-sm font-medium`;
+    });
+
+    document.getElementById('title').textContent       = t.title;
+    document.getElementById('text-input').placeholder  = t.placeholder;
+    document.getElementById('voice-label').textContent = t.voiceLabel;
+    document.getElementById('play-text').textContent   = t.play;
+    document.getElementById('stop-text').textContent   = t.stop;
+    document.getElementById('dl-text').textContent     = isDownloading ? t.dlGenerating : t.dlBtn;
+    document.title = t.title;
+    document.documentElement.lang = lang;
+
+    handleInput();
+    populateVoiceSelect();
+  }
+
+  // ─────────────────────────────────────────
+  // Character counting & validation
+  // ─────────────────────────────────────────
+  const MAX_CHARS = 500;
+
+  function handleInput() {
+    const input   = document.getElementById('text-input');
+    const counter = document.getElementById('char-counter');
+    const warning = document.getElementById('warning');
+    const playBtn = document.getElementById('play-btn');
+    const dlBtn   = document.getElementById('dl-btn');
+    const len     = input.value.length;
+
+    counter.textContent = `${len} / ${MAX_CHARS}`;
+
+    const overLimit = len > MAX_CHARS;
+    counter.style.color = overLimit ? '#ef4444' : '';
+    warning.textContent = overLimit ? i18n[currentLang].warning : '';
+    warning.style.visibility = overLimit ? 'visible' : 'hidden';
+
+    if (!isPlaying && !isDownloading) {
+      playBtn.disabled = overLimit || len === 0;
+      dlBtn.disabled   = overLimit || len === 0;
+    }
+  }
+
+  // ─────────────────────────────────────────
+  // Build utterance (shared by Play + Preview during download)
+  // ─────────────────────────────────────────
+  function buildUtterance(text) {
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voice = voiceMap[document.getElementById('voice-select').value] || null;
+    if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
+    else        { utterance.lang = defaultLangTag[currentLang]; }
+    utterance.rate  = 1;
+    utterance.pitch = 1;
+    return utterance;
+  }
+
+  // ─────────────────────────────────────────
+  // TTS — Play
+  // ─────────────────────────────────────────
+  function handlePlay() {
+    const text = document.getElementById('text-input').value.trim();
+    if (!text || text.length > MAX_CHARS || !window.speechSynthesis) return;
+
+    window.speechSynthesis.cancel();
+    const utt = buildUtterance(text);
+    utt.onstart = ()  => setPlayingState(true);
+    utt.onend   = ()  => setPlayingState(false);
+    utt.onerror = (e) => { console.warn('Speech error:', e); setPlayingState(false); };
+    window.speechSynthesis.speak(utt);
+  }
+
+  // ─────────────────────────────────────────
+  // TTS — Stop
+  // ─────────────────────────────────────────
+  function handleStop() {
+    window.speechSynthesis?.cancel();
+    setPlayingState(false);
+  }
+
+  function setPlayingState(playing) {
+    isPlaying = playing;
+    document.getElementById('stop-btn').disabled    = !playing;
+    document.getElementById('play-icon').style.display = playing ? 'none'        : 'inline-flex';
+    document.getElementById('wave-icon').style.display = playing ? 'inline-flex' : 'none';
+    if (!playing) handleInput();
+    else          document.getElementById('play-btn').disabled = true;
+  }
+
+  // ─────────────────────────────────────────
+  // Banner helpers
+  // ─────────────────────────────────────────
+  function showBanner(msg, type /* 'info' | 'error' */) {
+    const el = document.getElementById('banner');
+    el.textContent = msg;
+    el.className = 'rounded-2xl px-4 py-3 text-xs font-medium leading-relaxed ' +
+      (type === 'error' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700');
+    el.classList.remove('hidden');
+  }
+
+  function hideBanner() {
+    document.getElementById('banner').classList.add('hidden');
+  }
+
+  // ─────────────────────────────────────────
+  // Download — calls Flask backend for MP3
+  // ─────────────────────────────────────────
+  async function handleDownload() {
+    const text = document.getElementById('text-input').value.trim();
+    if (!text || text.length > MAX_CHARS) return;
+
+    setDlBusy(true);
+    hideBanner();
+
+    try {
+      const resp = await fetch(API_URL, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ text, lang: currentLang }),
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || `Server error ${resp.status}`);
+      }
+
+      // Trigger MP3 download
+      const blob = await resp.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `speech-${Date.now()}.mp3`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+    } catch (err) {
+      const isNetworkErr = err instanceof TypeError; // fetch failed = server not running
+      showBanner(
+        isNetworkErr ? i18n[currentLang].dlServerDown : (err.message || i18n[currentLang].dlError),
+        'error'
+      );
+      setTimeout(hideBanner, 6000);
+    } finally {
+      setDlBusy(false);
+    }
+  }
+
+  function setDlBusy(busy) {
+    isDownloading = busy;
+    document.getElementById('dl-btn').disabled     = busy;
+    document.getElementById('play-btn').disabled   = busy;
+    document.getElementById('dl-icon').style.display    = busy ? 'none'        : 'inline-flex';
+    document.getElementById('dl-spinner').style.display = busy ? 'inline-flex' : 'none';
+    document.getElementById('dl-text').textContent =
+      busy ? i18n[currentLang].dlGenerating : i18n[currentLang].dlBtn;
+    if (!busy) handleInput(); // restore disabled state based on char count
+  }
+
+  // ─────────────────────────────────────────
+  // Bootstrap
+  // ─────────────────────────────────────────
+  setLang('en');
+  </script>
+
+</body>
+</html>
