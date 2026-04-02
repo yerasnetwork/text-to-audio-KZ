@@ -24,8 +24,8 @@ def main():
         print("Error: 'text' is empty. Please add your text between the quotes.")
         return
 
-    if len(text) > 500:
-        print(f"Error: text is {len(text)} characters — maximum is 500.")
+    if len(text) > 1000:
+        print(f"Error: text is {len(text)} characters — maximum is 1000.")
         return
 
     print(f"Language : {lang}")

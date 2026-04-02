@@ -23,8 +23,8 @@ def text_to_speech():
 
     if not text:
         return jsonify({"error": "No text provided"}), 400
-    if len(text) > 500:
-        return jsonify({"error": "Text exceeds 500 character limit"}), 400
+    if len(text) > 1000:
+        return jsonify({"error": "Text exceeds 1000 character limit"}), 400
     if lang not in SUPPORTED_LANGS:
         lang = "en"
 
