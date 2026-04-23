@@ -1,4 +1,4 @@
-# 🔊 Text-to-Audio KZ
+# Text-to-Audio KZ
 
 A multilingual **Text-to-Speech** web application with MP3 download support. Built with HTML5, Tailwind CSS, Vanilla JavaScript, and a Python/Flask backend.
 
@@ -6,7 +6,7 @@ Supports **Kazakh 🇰🇿**, **Russian 🇷🇺**, and **English 🇺🇸**.
 
 ---
 
-## ✨ Features
+## Features
 
 - **Live playback** via the browser's Web Speech API
 - **Download as MP3** via a Python/Flask + Google TTS backend
@@ -18,7 +18,7 @@ Supports **Kazakh 🇰🇿**, **Russian 🇷🇺**, and **English 🇺🇸**.
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 text-to-audio-KZ/
@@ -30,7 +30,7 @@ text-to-audio-KZ/
 
 ---
 
-## 🚀 Getting Started
+##  Getting Started
 
 ### 1. Install dependencies
 
@@ -61,7 +61,7 @@ Open `index.html` directly in **Chrome** or **Edge**.
 
 ---
 
-## 🖥️ How It Works
+##  How It Works
 
 ### Frontend (`index.html`)
 
@@ -113,7 +113,7 @@ For quick MP3 generation without opening the browser:
 
 ---
 
-## 🌐 Language Codes
+##  Language Codes
 
 | Language | Code |
 |---|---|
@@ -123,7 +123,7 @@ For quick MP3 generation without opening the browser:
 
 ---
 
-## 🛠️ Tech Stack
+##  Tech Stack
 
 | Layer | Technology |
 |---|---|
