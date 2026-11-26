@@ -6,13 +6,27 @@ Then open index.html in your browser.
 
 from flask import Flask, request, send_file, jsonify
 from flask_cors import CORS
-from gtts import gTTS
+import asyncio
+import edge_tts
 import io
 
 app = Flask(__name__)
 CORS(app)  # Allow requests from the HTML file (file:// or localhost)
 
-SUPPORTED_LANGS = {"en", "ru", "kk"}
+VOICES = {
+    "en": "en-US-JennyNeural",
+    "ru": "ru-RU-SvetlanaNeural",
+    "kk": "kk-KZ-AigulNeural",
+}
+
+
+async def _synthesize(text, voice):
+    buf = io.BytesIO()
+    async for chunk in edge_tts.Communicate(text, voice).stream():
+        if chunk["type"] == "audio":
+            buf.write(chunk["data"])
+    buf.seek(0)
+    return buf
 
 
 @app.route("/api/tts", methods=["POST"])
@@ -23,14 +37,10 @@ def text_to_speech():
 
     if not text:
         return jsonify({"error": "No text provided"}), 400
-    if lang not in SUPPORTED_LANGS:
-        lang = "en"
+    voice = VOICES.get(lang, VOICES["en"])
 
     try:
-        tts = gTTS(text=text, lang=lang, slow=False)
-        buf = io.BytesIO()
-        tts.write_to_fp(buf)
-        buf.seek(0)
+        buf = asyncio.run(_synthesize(text, voice))
         return send_file(
             buf,
             mimetype="audio/mpeg",

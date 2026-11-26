@@ -9,7 +9,7 @@ Supports **Kazakh 🇰🇿**, **Russian 🇷🇺**, and **English 🇺🇸**.
 ## Features
 
 - **Live playback** via the browser's Web Speech API
-- **Download as MP3** via a Python/Flask + Google TTS backend
+- **Download as MP3** via a Python/Flask + edge-tts backend
 - **Multilingual UI** — all labels, placeholders, and warnings switch language instantly
 - **Voice selection** — filters system voices by chosen language
 - **500-character limit** with a real-time counter and inline validation
@@ -89,7 +89,7 @@ Content-Type: application/json
 
 **Flow:**
 1. Validates the request — checks for empty text and the 500-character limit.
-2. Passes the text to **gTTS** (Google Text-to-Speech), which calls Google Translate's TTS API and streams back an MP3.
+2. Passes the text to **edge-tts** (Microsoft Edge's neural voices), which streams back an MP3. gTTS/Google Translate TTS has no Kazakh voice, so this backend is required for `kk`.
 3. Writes the audio to an in-memory buffer (`io.BytesIO`) — no files are written to disk.
 4. Returns the buffer as a downloadable `audio/mpeg` response.
 
@@ -109,7 +109,7 @@ For quick MP3 generation without opening the browser:
    ```bash
    python tts_script.py
    ```
-4. `output.mp3` is saved in the same folder and opened automatically.
+4. `output_1.mp3` (then `output_2.mp3`, …) is saved in the same folder and opened automatically.
 
 ---
 
@@ -130,12 +130,12 @@ For quick MP3 generation without opening the browser:
 | Frontend | HTML5, Tailwind CSS (CDN), Vanilla JavaScript |
 | Browser TTS | Web Speech API (`window.speechSynthesis`) |
 | Backend | Python, Flask, flask-cors |
-| MP3 generation | gTTS (Google Text-to-Speech) |
+| MP3 generation | edge-tts (Microsoft Edge neural voices) |
 
 ---
 
 ## ⚠️ Notes
 
 - The **Play** button works fully offline (uses browser's built-in voices).
-- The **Save as MP3** button requires an internet connection (gTTS calls Google's API) and the Flask server to be running.
+- The **Save as MP3** button requires an internet connection (edge-tts calls Microsoft's service) and the Flask server to be running.
 - Kazakh voice availability in the browser depends on the operating system. If no Kazakh voices are installed, all available voices are shown as a fallback.

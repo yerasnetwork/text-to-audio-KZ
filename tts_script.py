@@ -8,8 +8,18 @@ Each run saves a NEW numbered file (output_1.mp3, output_2.mp3, output_3.mp3, ..
 instead of overwriting the previous one.
 """
 
-from gtts import gTTS
+import sys
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+import asyncio
 import os
+import edge_tts
+
+VOICES = {
+    "en": "en-US-JennyNeural",
+    "ru": "ru-RU-SvetlanaNeural",
+    "kk": "kk-KZ-AigulNeural",
+}
 
 # ── Insert your text between the quotes ───────────────────
 text = """ПАЙҒАМБАРЛЫҚ ЖОЛ
@@ -218,14 +228,18 @@ def main():
         print("Error: 'text' is empty. Please add your text between the quotes.")
         return
 
+    voice = VOICES.get(lang)
+    if voice is None:
+        print(f"Error: unsupported language code '{lang}'. Use one of: {', '.join(VOICES)}.")
+        return
+
     output_file = next_output_path(output_base)
 
     print(f"Language : {lang}")
     print(f"Text     : {text[:80]}{'...' if len(text) > 80 else ''}")
     print("Generating MP3…")
 
-    tts = gTTS(text=text, lang=lang, slow=False)
-    tts.save(output_file)
+    asyncio.run(edge_tts.Communicate(text, voice).save(output_file))
 
     abs_path = os.path.abspath(output_file)
     print(f"Saved    : {abs_path}")
