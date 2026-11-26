@@ -123,7 +123,7 @@
           ></textarea>
           <div class="flex items-center justify-between mt-2 px-1 min-h-[18px]">
             <span id="warning" class="text-xs font-medium text-red-500 invisible"></span>
-            <span id="char-counter" class="text-xs font-medium text-gray-400 tabular-nums ml-auto">0 / 1000</span>
+            <span id="char-counter" class="text-xs font-medium text-gray-400 tabular-nums ml-auto">0</span>
           </div>
         </div>
 
@@ -395,26 +395,18 @@
   // ─────────────────────────────────────────
   // Character counting & validation
   // ─────────────────────────────────────────
-  const MAX_CHARS = 1000;
-
   function handleInput() {
     const input   = document.getElementById('text-input');
     const counter = document.getElementById('char-counter');
-    const warning = document.getElementById('warning');
     const playBtn = document.getElementById('play-btn');
     const dlBtn   = document.getElementById('dl-btn');
     const len     = input.value.length;
 
-    counter.textContent = `${len} / ${MAX_CHARS}`;
-
-    const overLimit = len > MAX_CHARS;
-    counter.style.color = overLimit ? '#ef4444' : '';
-    warning.textContent = overLimit ? i18n[currentLang].warning : '';
-    warning.style.visibility = overLimit ? 'visible' : 'hidden';
+    counter.textContent = `${len}`;
 
     if (!isPlaying && !isDownloading) {
-      playBtn.disabled = overLimit || len === 0;
-      dlBtn.disabled   = overLimit || len === 0;
+      playBtn.disabled = len === 0;
+      dlBtn.disabled   = len === 0;
     }
   }
 
@@ -436,7 +428,7 @@
   // ─────────────────────────────────────────
   function handlePlay() {
     const text = document.getElementById('text-input').value.trim();
-    if (!text || text.length > MAX_CHARS || !window.speechSynthesis) return;
+    if (!text || !window.speechSynthesis) return;
 
     window.speechSynthesis.cancel();
     const utt = buildUtterance(text);
@@ -484,7 +476,7 @@
   // ─────────────────────────────────────────
   async function handleDownload() {
     const text = document.getElementById('text-input').value.trim();
-    if (!text || text.length > MAX_CHARS) return;
+    if (!text) return;
 
     setDlBusy(true);
     hideBanner();
