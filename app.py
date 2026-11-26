@@ -45,7 +45,7 @@ def text_to_speech():
 
 if __name__ == "__main__":
     print("=" * 45)
-    print("  TTS server running → http://localhost:5000")
+    print("  TTS server running -> http://localhost:5000")
     print("  Open index.html in your browser.")
     print("  Press Ctrl+C to stop.")
     print("=" * 45)
