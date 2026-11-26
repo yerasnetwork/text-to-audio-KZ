@@ -25,6 +25,7 @@ text-to-audio-KZ/
 ├── index.html        # Frontend — single-file web app
 ├── app.py            # Flask backend — generates & serves MP3 files
 ├── tts_script.py     # Standalone CLI script for quick MP3 generation
+├── audiosave/        # All generated MP3 files land here
 └── requirements.txt  # Python dependencies
 ```
 
@@ -90,8 +91,8 @@ Content-Type: application/json
 **Flow:**
 1. Validates the request — checks for empty text and the 500-character limit.
 2. Passes the text to **edge-tts** (Microsoft Edge's neural voices), which streams back an MP3. gTTS/Google Translate TTS has no Kazakh voice, so this backend is required for `kk`.
-3. Writes the audio to an in-memory buffer (`io.BytesIO`) — no files are written to disk.
-4. Returns the buffer as a downloadable `audio/mpeg` response.
+3. Saves a copy to `audiosave/speech_1.mp3` (then `speech_2.mp3`, …) next to the script.
+4. Returns the audio as a downloadable `audio/mpeg` response (browser saves it to its own Downloads folder too).
 
 **CORS** is enabled via `flask-cors` so the HTML file can call the API whether opened from `file://` or a local server.
 
@@ -109,7 +110,7 @@ For quick MP3 generation without opening the browser:
    ```bash
    python tts_script.py
    ```
-4. `output_1.mp3` (then `output_2.mp3`, …) is saved in the same folder and opened automatically.
+4. `audiosave/output_1.mp3` (then `output_2.mp3`, …) is saved and opened automatically.
 
 ---
 

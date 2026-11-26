@@ -4,8 +4,9 @@ Standalone TTS script — generates and opens an MP3 file.
 2. Set the language code.
 3. Run:  python tts_script.py
 
-Each run saves a NEW numbered file (output_1.mp3, output_2.mp3, output_3.mp3, ...)
-instead of overwriting the previous one.
+Each run saves a NEW numbered file into the audiosave/ folder
+(audiosave/output_1.mp3, audiosave/output_2.mp3, ...) instead of
+overwriting the previous one.
 """
 
 import sys
@@ -20,6 +21,8 @@ VOICES = {
     "ru": "ru-RU-SvetlanaNeural",
     "kk": "kk-KZ-AigulNeural",
 }
+
+SAVE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audiosave")
 
 # ── Insert your text between the quotes ───────────────────
 text = """ПАЙҒАМБАРЛЫҚ ЖОЛ
@@ -217,10 +220,11 @@ output_base = "output"
 
 
 def next_output_path(base, ext="mp3"):
+    os.makedirs(SAVE_DIR, exist_ok=True)
     n = 1
-    while os.path.exists(f"{base}_{n}.{ext}"):
+    while os.path.exists(os.path.join(SAVE_DIR, f"{base}_{n}.{ext}")):
         n += 1
-    return f"{base}_{n}.{ext}"
+    return os.path.join(SAVE_DIR, f"{base}_{n}.{ext}")
 
 
 def main():

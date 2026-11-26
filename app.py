@@ -9,6 +9,7 @@ from flask_cors import CORS
 import asyncio
 import edge_tts
 import io
+import os
 
 app = Flask(__name__)
 CORS(app)  # Allow requests from the HTML file (file:// or localhost)
@@ -19,6 +20,8 @@ VOICES = {
     "kk": "kk-KZ-AigulNeural",
 }
 
+SAVE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audiosave")
+
 
 async def _synthesize(text, voice):
     buf = io.BytesIO()
@@ -27,6 +30,14 @@ async def _synthesize(text, voice):
             buf.write(chunk["data"])
     buf.seek(0)
     return buf
+
+
+def _next_save_path(base="speech", ext="mp3"):
+    os.makedirs(SAVE_DIR, exist_ok=True)
+    n = 1
+    while os.path.exists(os.path.join(SAVE_DIR, f"{base}_{n}.{ext}")):
+        n += 1
+    return os.path.join(SAVE_DIR, f"{base}_{n}.{ext}")
 
 
 @app.route("/api/tts", methods=["POST"])
@@ -41,6 +52,11 @@ def text_to_speech():
 
     try:
         buf = asyncio.run(_synthesize(text, voice))
+
+        with open(_next_save_path(), "wb") as f:
+            f.write(buf.getvalue())
+        buf.seek(0)
+
         return send_file(
             buf,
             mimetype="audio/mpeg",
